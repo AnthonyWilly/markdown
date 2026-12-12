@@ -961,142 +961,258 @@ class DelimiterProcessor(InlineProcessor):
         stack.append((start, start + length, is_ambiguous, length, length))
 
         # Pair tokens until the stack is empty or we can no longer find tokens.
+        self._pair_tokens(data, end)
+        return self._build_result(m, data)
+
+    def _pair_tokens(self, data: str, end: int) -> None:
+        """Pair tokens until the stack is empty or we can no longer find tokens."""
+
         while any(d.stack for d in self.delimiters.values()):
             m2 = self.search(data, end)
             if m2 is None:
                 break
-
-            token = data[m2.start(0)]
-            delim = self.delimiters[token]
-            stack = delim.stack
-
-            start = m2.start(0)
             end = m2.end(0)
+            if self._pair_token(data, m2):
+                break
 
-            # Get current and last delimiter size
-            current = len(m2.group(0))
+    def _pair_token(self, data: str, m2: re.Match[str]) -> bool:
+        """Process a single token and report whether pairing should stop."""
 
-            # Some delimiters may be ambiguous and look like both a start or an end
-            is_start = m2.lastgroup[0] != 'e'  # type: ignore[index]
-            is_end = not is_start or m2.lastgroup[0] != 's'  # type: ignore[index]
-            is_ambiguous = is_start and is_end
+        token = data[m2.start(0)]
+        delim = self.delimiters[token]
+        stack = delim.stack
 
-            last = stack[-1][-1] if stack else 0
+        start = m2.start(0)
+        end = m2.end(0)
 
-            # Rule of 3: an ambiguous delimiter cannot pair with an open delimiter if the sum of the
-            # original lengths is a multiple of 3 (unless both are multiples of 3).
-            if (
-                stack and is_ambiguous and current != last and
-                self.rule_of_3(stack[-1][3], current)
-            ):
-                # Skip the entries an earlier search for this length already ruled out. They are unchanged
-                # as long as the last of them is still in place, as entries are only ever appended or popped.
-                lowest = 0
-                key = (token, current)
-                if key in self.searched:
-                    depth, entry = self.searched[key]
-                    if depth < len(stack) and stack[depth - 1] is entry:
-                        lowest = depth
-                for i in range(len(stack) - 2, lowest - 1, -1):
-                    if stack[i][-1] == current and not self.rule_of_3(stack[i][3], current):
-                        while len(stack) > i + 1:
-                            stack.pop()
-                        last = current
-                        break
-                else:
-                    if len(stack) > 1:
-                        self.searched[key] = (len(stack) - 1, stack[-2])
+        # Get current and last delimiter size
+        current = len(m2.group(0))
 
-            # Find closing tokens
-            # Looking for:
-            # - `*em*`
-            # - `**strong**`
-            # - `***strong,em***`
-            # - `*em**`
-            # - `*em***`
-            # - `**strong***`
-            #
-            # Avoid ambiguous tokens that could be a start or an end.
-            # Consume starts until the end token is fully consumed.
-            # If we don't consume the entire end, see if next rule consumes it.
-            if stack and is_end and (
+        # Some delimiters may be ambiguous and look like both a start or an end
+        lastgroup = m2.lastgroup or ''
+        is_start = lastgroup[0] != 'e'
+        is_end = not is_start or lastgroup[0] != 's'
+        is_ambiguous = is_start and is_end
+
+        last = stack[-1][-1] if stack else 0
+
+        # Rule of 3: an ambiguous delimiter cannot pair with an open delimiter if the sum of the
+        # original lengths is a multiple of 3 (unless both are multiples of 3).
+        if self._needs_rule_of_three(stack, current, last, is_ambiguous):
+            last = self._skip_rule_of_3(stack, token, current, last)
+
+        # Find closing tokens
+        # Looking for:
+        # - `*em*`
+        # - `**strong**`
+        # - `***strong,em***`
+        # - `*em**`
+        # - `*em***`
+        # - `**strong***`
+        #
+        # Avoid ambiguous tokens that could be a start or an end.
+        # Consume starts until the end token is fully consumed.
+        # If we don't consume the entire end, see if next rule consumes it.
+        if self._can_consume_closing(stack, is_end, current, last, is_ambiguous):
+            start, current, last, is_end, is_start = self._consume_closing(
+                m2, delim, stack, start, end, current, last, is_ambiguous
+            )
+
+        # Looking for:
+        # - `***em*`
+        # - `***strong**`
+        # - `**em*`
+        if self._can_consume_remaining(stack, is_end, current, last, is_ambiguous):
+            start, current, last, is_start, control = self._consume_remaining(
+                delim, stack, start, end, current, last, is_ambiguous
+            )
+            if control is not None:
+                return control == 'break'
+
+        # Find opening tokens
+        # Looking for:
+        # - `*em ...*`
+        # - `**strong ...*`
+        # - `***em ...*`
+        if is_start and (not delim.double or current != 1):
+            stack.append((start, end, is_ambiguous, current, current))
+
+        return False
+
+    def _needs_rule_of_three(
+        self,
+        stack: deque[tuple[int, int, bool, int, int]],
+        current: int,
+        last: int,
+        is_ambiguous: bool
+    ) -> bool:
+        """Check whether the rule of 3 must be applied to the current token."""
+
+        return bool(
+            stack and is_ambiguous and current != last and
+            self.rule_of_3(stack[-1][3], current)
+        )
+
+    def _skip_rule_of_3(
+        self,
+        stack: deque[tuple[int, int, bool, int, int]],
+        token: str,
+        current: int,
+        last: int
+    ) -> int:
+        """Skip entries an earlier search for this length already ruled out."""
+
+        # Skip the entries an earlier search for this length already ruled out. They are unchanged
+        # as long as the last of them is still in place, as entries are only ever appended or popped.
+        lowest = 0
+        key = (token, current)
+        if key in self.searched:
+            depth, entry = self.searched[key]
+            if depth < len(stack) and stack[depth - 1] is entry:
+                lowest = depth
+        for i in range(len(stack) - 2, lowest - 1, -1):
+            if stack[i][-1] == current and not self.rule_of_3(stack[i][3], current):
+                while len(stack) > i + 1:
+                    stack.pop()
+                return current
+        if len(stack) > 1:
+            self.searched[key] = (len(stack) - 1, stack[-2])
+        return last
+
+    def _can_consume_closing(
+        self,
+        stack: deque[tuple[int, int, bool, int, int]],
+        is_end: bool,
+        current: int,
+        last: int,
+        is_ambiguous: bool
+    ) -> bool:
+        """Check whether the current token closes a delimiter run."""
+
+        return bool(
+            stack and is_end and (
                 (current > last and (not is_ambiguous or not self.rule_of_3(stack[-1][3], current))) or
                 current == last or current >= 3
-            ):
-                is_start = False
+            )
+        )
 
-                # Consume previous points until the delimiter is consumed
-                original = current
-                while stack and current and last <= current:
-                    delimiter = stack.pop()
+    def _consume_closing(
+        self,
+        m2: re.Match[str],
+        delim: Delimiter,
+        stack: deque[tuple[int, int, bool, int, int]],
+        start: int,
+        end: int,
+        current: int,
+        last: int,
+        is_ambiguous: bool
+    ) -> tuple[int, int, int, bool, bool]:
+        """Consume previous points until the delimiter is consumed."""
 
-                    # Build up region for pair and adjust accounting.
-                    size = min(delimiter[-1], 1 if delim.tag_count == 2 and delimiter[-1] == 3 else delim.max_size)
-                    self.add_region(delim, delimiter[1] - size, delimiter[1], start, start + size, size)
-                    start += size
-                    current -= size
-                    new = 0
-                    if size < delimiter[-1] and (not delim.double or (delimiter[-1] - size) != 1):
-                        new = delimiter[-1] - size
-                        stack.append((delimiter[0], delimiter[1] - size, delimiter[2], delimiter[3], new))
+        is_start = False
+        original = current
+        start, current, last = self._consume_closing_run(delim, stack, start, current, last)
 
-                    if not stack:
-                        if any(d.stack for d in self.delimiters.values() if d is not delim):
-                            delim.reset()
-                            continue
-                        is_end = False
-                        break
+        # Should remainder be treated as a new start?
+        if original >= 3 and current and is_ambiguous:
+            delim.stack.append((m2.start(0) + (original - current), end, False, original, current))
+            is_end = False
 
-                    last = stack[-1][-1]
+        # Do we still have more to consume?
+        else:
+            is_end = bool(current and stack and last > current)
 
-                # Should remainder be treated as a new start?
-                if original >= 3 and current and is_ambiguous:
-                    delim.stack.append((m2.start(0) + (original - current), end, False, original, current))
-                    is_end = False
+        return start, current, last, is_end, is_start
 
-                # Do we still have more to consume?
-                else:
-                    is_end = current and stack and last > current
+    def _consume_closing_run(
+        self,
+        delim: Delimiter,
+        stack: deque[tuple[int, int, bool, int, int]],
+        start: int,
+        current: int,
+        last: int
+    ) -> tuple[int, int, int]:
+        """Consume entries from the stack until the closing token is handled."""
 
-            # Looking for:
-            # - `***em*`
-            # - `***strong**`
-            # - `**em*`
-            if stack and is_end and (last >= 3 or not is_ambiguous) and last > current:
-                delimiter = stack.pop()
+        while stack and current and last <= current:
+            delimiter = stack.pop()
 
-                # Don't pair with an ambiguous opening
-                while stack and delimiter[-1] != 3 and delimiter[2]:
-                    delimiter = stack.pop()
-                    last = delimiter[-1]
+            # Build up region for pair and adjust accounting.
+            size = min(delimiter[-1], 1 if delim.tag_count == 2 and delimiter[-1] == 3 else delim.max_size)
+            self.add_region(delim, delimiter[1] - size, delimiter[1], start, start + size, size)
+            start += size
+            current -= size
+            if size < delimiter[-1] and (not delim.double or (delimiter[-1] - size) != 1):
+                stack.append((delimiter[0], delimiter[1] - size, delimiter[2], delimiter[3], delimiter[-1] - size))
 
-                if delimiter[2] and delimiter[-1] != 3:
-                    if any(d.stack for d in self.delimiters.values() if d is not delim):
-                        delim.reset()
-                        continue
-                    break
+            if not stack:
+                if any(d.stack for d in self.delimiters.values() if d is not delim):
+                    delim.reset()
+                break
 
-                # Create new regions
-                is_start = False
-                ds, de = delimiter[:2]
-                while current and (not delim.double or current != 1):
-                    size = min(current, 1 if delim.tag_count == 2 and current == 3 else delim.max_size)
-                    new = last - size
-                    self.add_region(delim, ds + new, de, start, start + size, size)
-                    start += size
-                    current -= size
-                    last -= size
-                    de -= size
-                if last and (not delim.double or last > 1):
-                    stack.append((ds, de, False,  delimiter[3], last))
+            last = stack[-1][-1]
 
-            # Find opening tokens
-            # Looking for:
-            # - `*em ...*`
-            # - `**strong ...*`
-            # - `***em ...*`
-            if is_start and (not delim.double or current != 1):
-                stack.append((start, end, is_ambiguous, current, current))
+        return start, current, last
+
+    def _can_consume_remaining(
+        self,
+        stack: deque[tuple[int, int, bool, int, int]],
+        is_end: bool,
+        current: int,
+        last: int,
+        is_ambiguous: bool
+    ) -> bool:
+        """Check whether an unmatched closing run should consume an opening entry."""
+
+        return bool(stack and is_end and (last >= 3 or not is_ambiguous) and last > current)
+
+    def _consume_remaining(
+        self,
+        delim: Delimiter,
+        stack: deque[tuple[int, int, bool, int, int]],
+        start: int,
+        end: int,
+        current: int,
+        last: int,
+        is_ambiguous: bool
+    ) -> tuple[int, int, int, bool, str | None]:
+        """Create regions for an unmatched closing run."""
+
+        delimiter = stack.pop()
+
+        # Don't pair with an ambiguous opening
+        while stack and delimiter[-1] != 3 and delimiter[2]:
+            delimiter = stack.pop()
+            last = delimiter[-1]
+
+        if delimiter[2] and delimiter[-1] != 3:
+            if any(d.stack for d in self.delimiters.values() if d is not delim):
+                delim.reset()
+                return start, current, last, False, 'continue'
+            return start, current, last, False, 'break'
+
+        # Create new regions
+        is_start = False
+        ds, de = delimiter[:2]
+        while current and (not delim.double or current != 1):
+            size = min(current, 1 if delim.tag_count == 2 and current == 3 else delim.max_size)
+            new = last - size
+            self.add_region(delim, ds + new, de, start, start + size, size)
+            start += size
+            current -= size
+            last -= size
+            de -= size
+        if last and (not delim.double or last > 1):
+            stack.append((ds, de, False, delimiter[3], last))
+
+        return start, current, last, is_start, None
+
+    def _build_result(
+        self,
+        m: re.Match[str],
+        data: str
+    ) -> tuple[etree.Element | None, int | None, int | None]:
+        """Combine the stacks and build the HTML elements."""
 
         # Combine the stacks and order them
         for delim in self.delimiters.values():
