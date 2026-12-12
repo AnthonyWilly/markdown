@@ -1,0 +1,474 @@
+[
+  {
+    "cell": null,
+    "code": "I001",
+    "end_location": {
+      "column": 31,
+      "row": 49
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "from __future__ import annotations\n\nimport re\nimport xml.etree.ElementTree as etree\nfrom bisect import bisect_left\nfrom collections import deque\nfrom html import entities\nfrom typing import TYPE_CHECKING, Any, Collection, NamedTuple, cast\n\nfrom . import util\n\n",
+          "end_location": {
+            "column": 1,
+            "row": 51
+          },
+          "location": {
+            "column": 1,
+            "row": 41
+          }
+        }
+      ],
+      "message": "Organize imports"
+    },
+    "location": {
+      "column": 1,
+      "row": 41
+    },
+    "message": "Import block is un-sorted or un-formatted",
+    "name": "unsorted-imports",
+    "noqa_row": 41,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/unsorted-imports"
+  },
+  {
+    "cell": null,
+    "code": "UP035",
+    "end_location": {
+      "column": 68,
+      "row": 44
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "from typing import TYPE_CHECKING, Any, NamedTuple, cast\nfrom collections.abc import Collection",
+          "end_location": {
+            "column": 68,
+            "row": 44
+          },
+          "location": {
+            "column": 1,
+            "row": 44
+          }
+        }
+      ],
+      "message": "Import from `collections.abc`"
+    },
+    "location": {
+      "column": 1,
+      "row": 44
+    },
+    "message": "Import from `collections.abc` instead: `Collection`",
+    "name": "deprecated-import",
+    "noqa_row": 44,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/deprecated-import"
+  },
+  {
+    "cell": null,
+    "code": "C408",
+    "end_location": {
+      "column": 49,
+      "row": 189
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "(",
+          "end_location": {
+            "column": 48,
+            "row": 189
+          },
+          "location": {
+            "column": 42,
+            "row": 189
+          }
+        },
+        {
+          "content": ")",
+          "end_location": {
+            "column": 49,
+            "row": 189
+          },
+          "location": {
+            "column": 48,
+            "row": 189
+          }
+        }
+      ],
+      "message": "Rewrite as a literal"
+    },
+    "location": {
+      "column": 42,
+      "row": 189
+    },
+    "message": "Unnecessary `tuple()` call (rewrite as a literal)",
+    "name": "unnecessary-collection-call",
+    "noqa_row": 189,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/unnecessary-collection-call"
+  },
+  {
+    "cell": null,
+    "code": "UP031",
+    "end_location": {
+      "column": 65,
+      "row": 210
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "r\"^(.*?){}(.*)$\".format(pattern)",
+          "end_location": {
+            "column": 65,
+            "row": 210
+          },
+          "location": {
+            "column": 39,
+            "row": 210
+          }
+        }
+      ],
+      "message": "Replace with format specifiers"
+    },
+    "location": {
+      "column": 39,
+      "row": 210
+    },
+    "message": "Use format specifiers instead of percent format",
+    "name": "printf-string-formatting",
+    "noqa_row": 210,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/printf-string-formatting"
+  },
+  {
+    "cell": null,
+    "code": "PIE790",
+    "end_location": {
+      "column": 13,
+      "row": 230
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "",
+          "end_location": {
+            "column": 15,
+            "row": 230
+          },
+          "location": {
+            "column": 9,
+            "row": 230
+          }
+        }
+      ],
+      "message": "Remove unnecessary `pass`"
+    },
+    "location": {
+      "column": 9,
+      "row": 230
+    },
+    "message": "Unnecessary `pass` statement",
+    "name": "unnecessary-placeholder",
+    "noqa_row": 230,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/unnecessary-placeholder"
+  },
+  {
+    "cell": null,
+    "code": "PIE790",
+    "end_location": {
+      "column": 13,
+      "row": 300
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "",
+          "end_location": {
+            "column": 15,
+            "row": 300
+          },
+          "location": {
+            "column": 9,
+            "row": 300
+          }
+        }
+      ],
+      "message": "Remove unnecessary `pass`"
+    },
+    "location": {
+      "column": 9,
+      "row": 300
+    },
+    "message": "Unnecessary `pass` statement",
+    "name": "unnecessary-placeholder",
+    "noqa_row": 300,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/unnecessary-placeholder"
+  },
+  {
+    "cell": null,
+    "code": "UP032",
+    "end_location": {
+      "column": 66,
+      "row": 331
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "f'{util.STX}{ord(char)}{util.ETX}'",
+          "end_location": {
+            "column": 66,
+            "row": 331
+          },
+          "location": {
+            "column": 20,
+            "row": 331
+          }
+        }
+      ],
+      "message": "Convert to f-string"
+    },
+    "location": {
+      "column": 20,
+      "row": 331
+    },
+    "message": "Use f-string instead of `format` call",
+    "name": "str-format",
+    "noqa_row": 331,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/str-format"
+  },
+  {
+    "cell": null,
+    "code": "UP031",
+    "end_location": {
+      "column": 42,
+      "row": 538
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "r'\\{}'.format(value)",
+          "end_location": {
+            "column": 42,
+            "row": 538
+          },
+          "location": {
+            "column": 28,
+            "row": 538
+          }
+        }
+      ],
+      "message": "Replace with format specifiers"
+    },
+    "location": {
+      "column": 28,
+      "row": 538
+    },
+    "message": "Use format specifiers instead of percent format",
+    "name": "printf-string-formatting",
+    "noqa_row": 538,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/printf-string-formatting"
+  },
+  {
+    "cell": null,
+    "code": "S110",
+    "end_location": {
+      "column": 17,
+      "row": 693
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": null,
+    "location": {
+      "column": 9,
+      "row": 692
+    },
+    "message": "`try`-`except`-`pass` detected, consider logging the exception",
+    "name": "try-except-pass",
+    "noqa_row": 692,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/try-except-pass"
+  },
+  {
+    "cell": null,
+    "code": "BLE001",
+    "end_location": {
+      "column": 25,
+      "row": 692
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": null,
+    "location": {
+      "column": 16,
+      "row": 692
+    },
+    "message": "Do not catch blind exception: `Exception`",
+    "name": "catch-exception-or-base-exception",
+    "noqa_row": 692,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/catch-exception-or-base-exception"
+  },
+  {
+    "cell": null,
+    "code": "PLW0120",
+    "end_location": {
+      "column": 21,
+      "row": 772
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "                outer[-1].append(el1)\n",
+          "end_location": {
+            "column": 1,
+            "row": 774
+          },
+          "location": {
+            "column": 1,
+            "row": 772
+          }
+        }
+      ],
+      "message": "Remove `else`"
+    },
+    "location": {
+      "column": 17,
+      "row": 772
+    },
+    "message": "`else` clause on loop without a `break` statement; remove the `else` and dedent its contents",
+    "name": "useless-else-on-loop",
+    "noqa_row": 772,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/useless-else-on-loop"
+  },
+  {
+    "cell": null,
+    "code": "SIM102",
+    "end_location": {
+      "column": 49,
+      "row": 777
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "                if i + 1 < end and r[3] > regions[i + 1][3]:\n                    outer.append(el1)\n                    outer_r.append(r)",
+          "end_location": {
+            "column": 42,
+            "row": 779
+          },
+          "location": {
+            "column": 1,
+            "row": 776
+          }
+        }
+      ],
+      "message": "Combine `if` statements using `and`"
+    },
+    "location": {
+      "column": 17,
+      "row": 776
+    },
+    "message": "Use a single `if` statement instead of nested `if` statements",
+    "name": "collapsible-if",
+    "noqa_row": 776,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/collapsible-if"
+  },
+  {
+    "cell": null,
+    "code": "UP032",
+    "end_location": {
+      "column": 67,
+      "row": 1450
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": {
+      "applicability": "safe",
+      "edits": [
+        {
+          "content": "f\"{util.AMP_SUBSTITUTE}{entity};\"",
+          "end_location": {
+            "column": 67,
+            "row": 1450
+          },
+          "location": {
+            "column": 24,
+            "row": 1450
+          }
+        }
+      ],
+      "message": "Convert to f-string"
+    },
+    "location": {
+      "column": 24,
+      "row": 1450
+    },
+    "message": "Use f-string instead of `format` call",
+    "name": "str-format",
+    "noqa_row": 1450,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/str-format"
+  },
+  {
+    "cell": null,
+    "code": "UP031",
+    "end_location": {
+      "column": 32,
+      "row": 1452
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": null,
+    "location": {
+      "column": 24,
+      "row": 1452
+    },
+    "message": "Use format specifiers instead of percent format",
+    "name": "printf-string-formatting",
+    "noqa_row": 1452,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/printf-string-formatting"
+  },
+  {
+    "cell": null,
+    "code": "UP031",
+    "end_location": {
+      "column": 55,
+      "row": 1458
+    },
+    "filename": "/home/anthonywilly/markdown/markdown/inlinepatterns.py",
+    "fix": null,
+    "location": {
+      "column": 49,
+      "row": 1458
+    },
+    "message": "Use format specifiers instead of percent format",
+    "name": "printf-string-formatting",
+    "noqa_row": 1458,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/printf-string-formatting"
+  }
+]
